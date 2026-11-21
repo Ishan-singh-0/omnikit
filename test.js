@@ -177,15 +177,12 @@ test('judge demo profile: "user 1" / "user" opens a realistic incident', async (
     assert.equal(r.s, 200); assert.equal(r.j.user, 'user1');
     const list = (await req(port, 'GET', '/api/devices', null, { authorization: 'Bearer ' + r.j.token })).j;
     const by = n => list.find(d => d.name.startsWith(n));
-    assert.equal(list.length, 4);
+    assert.equal(list.length, 3);
     assert.equal(by('Trekker 1').risk.level, 'critical');
     assert.ok(by('Trekker 1').events.some(e => e.id === 'sos') && by('Trekker 1').events.some(e => e.id === 'storm') && by('Trekker 1').events.some(e => e.id === 'route'), 'whole incident is in the timeline');
     assert.notEqual(by('Trekker 2').risk.level, 'critical');
     assert.ok(by('Base camp').risk.factors.every(f => f.id !== 'still'), 'a station is never inactive');
-    assert.equal(by('Live node').rows.length, 0, 'the judges\' own ESP32 slot starts empty');
-    // the judges' ESP32 can use the printed key
-    assert.equal((await req(port, 'POST', '/ingest?key=demo-live-node', { t: 21, h: 50, p: 900, flags: 0 })).s, 200);
-    // a new registration still becomes admin-less member when no admin exists? first real account is admin
+    // the first real account to register is still the admin
     const reg = await req(port, 'POST', '/api/register', { user: 'organiser', pass: 'secret1' });
     assert.equal(reg.j.role, 'admin');
     const adminList = (await req(port, 'GET', '/api/devices', null, { authorization: 'Bearer ' + reg.j.token })).j;
@@ -202,7 +199,7 @@ test('rescue team profile: board, respond, and privacy', async () => {
     const res = await login('rescuer 1', 'rescue'), hiker = await login('user 1', 'user');
     assert.equal(res.role, 'rescuer');
     const board = (await req(port, 'GET', '/api/devices', null, res.h)).j;
-    assert.equal(board.length, 4, 'the rescue team sees the shared demo units');
+    assert.equal(board.length, 3, 'the rescue team sees the shared demo units');
     const asha = board.find(d => d.name.startsWith('Trekker 1'));
     assert.equal(asha.incident.status, 'new', 'a critical unit opens an incident');
 

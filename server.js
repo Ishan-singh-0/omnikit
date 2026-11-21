@@ -108,11 +108,11 @@ const view = (id, v) => ({ id, key: v.key, share: v.share, name: v.name, kind: v
 // ---- judge demo profile: SEED_DEMO=1 or --seed ---------------------------------------
 // Sign in as "user 1" / "user" (spaces are ignored in usernames). The account holds four units:
 //   Trekker 1 (an incident in progress: storm, off route, fall, SOS), Trekker 2 (same storm, fine),
-//   Base camp (fixed station), and an empty "Live node" slot for the judges' own ESP32.
+//   and Base camp (fixed station).
 // The three simulated units keep transmitting every 10 s, so the page is alive. Real packets for a unit pause its feed.
 const SEED = process.env.SEED_DEMO === '1' || process.argv.includes('--seed');
 const realAt = {}, demoState = {};
-const DEMO_KEY = { demo1: 'demo-trekker-1', demo2: 'demo-trekker-2', demo3: 'demo-base-camp', demo4: 'demo-live-node' };
+const DEMO_KEY = { demo1: 'demo-trekker-1', demo2: 'demo-trekker-2', demo3: 'demo-base-camp' };
 let seedAt = 0;
 function seedDemo() {
   const salt = rid(8);
@@ -130,8 +130,6 @@ function seedDemo() {
       hist[id].push({ ...p, ts }); evalDevice(id, false, ts);
     }
   }
-  db.devices.demo4 = { demo: true, owner: 'user1', name: 'Live node · your ESP32', kind: 'person', key: DEMO_KEY.demo4, share: (db.devices.demo4 && db.devices.demo4.share) || rid(8), route };
-  hist.demo4 = []; db.events.demo4 = []; last.demo4 = undefined;
   touch(); save();
 }
 function demoBeat() {
