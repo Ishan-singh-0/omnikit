@@ -95,6 +95,23 @@ Device keys: `demo-trekker-1`, `demo-trekker-2`, `demo-base-camp`, `demo-live-no
    dashboard (index.html) ── same twin.js ── rescue brief
 ```
 
+## Hardware bring-up: prove the gyro and the data transfer
+
+Open the Serial Monitor (115200 baud, *Newline*). Do these in order.
+
+**Gyroscope (MPU-6050)**
+1. At boot the LCD says *gyro: hold still* and the monitor prints `gyro calibrated: bias x y z deg/s`. Biases within a few °/s are normal. If it says the board was moving, keep it still and type `gcal`.
+2. Type `imu`. You get `WHO_AM_I 0x68` and 12 live lines of accelerometer (g) and gyro (°/s). Sitting still, the gyro columns read within ±2 and `|a|` is about 1.00 g.
+3. Rotate the board by hand and type `imu` again, or watch the lines: the gyro columns jump (tens to hundreds of °/s) while `|a|` stays near 1 g. That proves the gyro, separately from the accelerometer.
+4. Dashboard: the **Rotation rate** chart moves, and the Posture panel says *rotating N °/s*. LCD view 4 (tap BOOT) shows `G 42/s STILL`.
+- `MPU-6050 MISSING` means check address 0x68 (AD0 low), SDA 21, SCL 22 and 3V3. A WHO_AM_I other than 0x68 is a clone and normally still works.
+
+**Data transfer (ESP32 → relay → site)**
+1. `status` shows `wifi=… CONNECTED` or the SIM state, `signing=ON`, and the upload counters.
+2. Type `test`. Within a second you should see `UPLOAD ok via WIFI  HTTP 200  412 ms`. The dashboard's *Connect hardware* panel line (*Data transfer: last packet … ago · N received · signed ✓ · gyro live: N °/s*) resets.
+3. Read the result: **HTTP 200** works. **401** wrong key or id (or an unsigned packet from a device that has signed). **409** replay: the counter went backwards, reset the key in Team. **400** empty packet. **-1** the relay is unreachable (wifi or SIM, URL, a sleeping free host).
+4. LCD view 6 (tap BOOT five times) shows the transport and the last result, for example `OK 7s Q0 #42`. Pull the WiFi or SIM antenna: `Q` grows. Reconnect: the queue empties and the dashboard shows *arrived late from the queue* with the correct times.
+
 ## The site, and how your hardware updates it
 
 Pages: `/` and `/login` the **sign-in page (always the front door)** · `/app` the dashboard, reached after sign-in (`/app?demo=1` is the simulated demo) · `/login` · `/s/<id>` read-only share link.
@@ -148,7 +165,7 @@ Alerts fire on a *new* danger or critical factor, at most one per unit per 20 s.
 - **Signed packets** protect against forgery and replay. They do not hide the data: the SIM800L link is still plain HTTP, so the readings can be read in transit.
 - **GPS** needs open sky (30–60 s cold start). **SIM800L** is 2G only, plain HTTP, and only works with coverage. It is not satellite. nRF24L01 team relay is **not in this build**.
 - **MQ-135** shows that air changed, never which gas. **Microphone** is a relative loudness index.
-- **MPU-6050** is used as an accelerometer only (tilt from gravity); the gyro is unused.
+- **MPU-6050**: the gyro is now read (±500 °/s) and fused with the accelerometer for steadier tilt, and rotation counts as movement and as a tumble impact. Its offset is measured at boot, so keep the board still for the first second. Gyro tilt drifts without the accelerometer correction, which is why the two are fused. The 350 °/s tumble threshold is a first guess, like the other fall thresholds.
 - **Share links** show live location to anyone with the link. Use *Reset share link* after the trip.
 - Passwords use scrypt, sessions are in memory, login is throttled. The relay speaks plain HTTP so the SIM800L can reach it; put TLS in front for the dashboard in production.
 
@@ -157,7 +174,7 @@ Alerts fire on a *new* danger or critical factor, at most one per unit per 20 s.
 The code is the source of truth. These items in the slides and notes disagree with it:
 
 - **GPS pins**: notes say RX32/TX33 and MPU INT on GPIO27. Firmware uses GPS RX **GPIO27**, TX GPIO26, no INT.
-- **Slide 5** says the MPU6050 gives "acceleration and gyroscope": the firmware reads acceleration only.
+- **Slide 5** says the MPU6050 gives "acceleration and gyroscope": that is now true. The firmware reads both.
 - **nRF24L01** appears in the slides as a link. This build does not use it; say "roadmap".
 - **Slide 9** values (30.7405° N, 12.4 °C) are illustrative. Replace them with a screenshot of the dashboard or live data.
 - The notes call the speaker "GPIO25 DAC". The sketch drives it with LEDC PWM tone through the LM386. Both reach the same speaker; use the PWM wording.

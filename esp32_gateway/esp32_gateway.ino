@@ -6,7 +6,7 @@
      BME280 (I2C 0x76)        temperature / humidity / pressure
      MQ-135  (GPIO34)         air response in volts (5 V sensor, divider)
      MAX4466 (GPIO35)         loudness index from the mic's RMS
-     MPU-6050 (I2C 0x68)      pitch, roll, shake
+     MPU-6050 (I2C 0x68)      accelerometer + GYROSCOPE: tilt (fused), rotation rate, shake, impact
      GPS6MV2 / NEO-6M (RX 27) latitude, longitude, satellites
      JHD162A on HW-061 (0x27) 16x2 status display
      LM386 + 8 ohm speaker (GPIO25)  tones, alerts
@@ -45,6 +45,19 @@
      LCD says "FALL? PRESS BOOT". A tap on BOOT (or any movement) cancels it. If nobody cancels,
      flag 64 is raised, the position is sent at once and texted. A unit simply dropped on a table
      still looks like a fall, but the 10 s window lets the owner dismiss it.
+
+   GYROSCOPE (MPU-6050)
+     The gyro is read together with the accelerometer every 40 ms (+-500 deg/s). At boot the board must sit still for
+     about a second: the gyro's constant offset is measured and removed (type  gcal  to redo it). A complementary
+     filter fuses gyro and accelerometer into a steadier pitch and roll that does not jump while you walk. Rotation
+     also counts as movement (above MOVE_DPS) and a fast tumble with a jolt counts as an impact (FALL_SPIN_DPS).
+     The packet carries "gyro" = the peak rotation rate since the last sample, in deg/s.
+     Check it:  imu  in the Serial Monitor prints accel + gyro live; rotate the board and the gyro columns must jump.
+
+   DATA TRANSFER CHECKS
+     Every upload prints one line (the first ten, and every failure): "UPLOAD ok via WIFI HTTP 200 412 ms".
+     LCD view 5 shows the transport and the last result ("OK 7s Q0 #42"). Serial:  test  sends a packet now,  status  shows
+     ok / failed counts, last HTTP code and latency. The dashboard (Connect hardware) shows packets received and how many arrived late.
 
    BATTERY (optional): 1S Li-ion + 100k/100k divider -> GPIO33. Reported as "bat" (percent). Set BAT_FITTED 0 if absent.
      BAT+ -> 100k -> GPIO33 -> 100k -> GND. Under 2.5 V at the pin the field is simply left out.
@@ -85,7 +98,7 @@
 
    JSON SENT (POST /ingest?key=DEV_KEY), every field optional, absent = not measured
      {"mq":1.400,"mic":62.0,"t":27.4,"h":51.2,"p":1004.5,"pitch":-4.0,"roll":7.0,
-      "lat":28.6134,"lon":77.2090,"alt":212.4,"sats":8,"bat":78,"flags":0,"csq":17,"ago":0,"n":1048577,"sig":"..."}
+      "gyro":14,"lat":28.6134,"lon":77.2090,"alt":212.4,"sats":8,"bat":78,"flags":0,"csq":17,"ago":0,"n":1048577,"sig":"..."}
      flags: 1 = MQ-135 over threshold, 2 = MQ-135 still warming up (alerts held),
             4 = hot, 8 = loud, 16 = shake, 32 = SOS, 64 = fall suspected.
      alt = GPS altitude in metres. The relay needs it to tell a climb from a falling barometer.
@@ -136,6 +149,9 @@ static const char* DEV_KEY_DEFAULT = "PASTE_DEVICE_KEY_HERE";
 #define MOVE_G       0.12f       // g deviation that counts as "they are moving"
 #define FALL_STILL_MS 15000UL    // no movement for this long after an impact = suspected fall
 #define SOS_HOLD_MS  3000UL      // hold BOOT this long to send an SOS
+#define MOVE_DPS     15.0f       // gyro rate (deg/s) that counts as "they are moving"
+#define FALL_SPIN_DPS 350.0f     // a tumble this fast, with a real jolt, also counts as an impact
+#define FALL_SPIN_G  1.6f
 #define FALL_CANCEL_MS 10000UL   // after a suspected fall the unit warns for this long; a BOOT tap says "I'm fine"
 #define SMS_REPEAT_MS 600000UL   // while an SOS or fall stands, text the position again this often
 #define BAT_FITTED   1           // 0 if no Li-ion cell + divider is wired to BAT_PIN (a floating pin would read nonsense)
@@ -323,8 +339,23 @@ struct Mpu {
   bool begin(uint8_t a) {
     addr = a;
     if (!i2cPresent(a)) { ok = false; return false; }
-    ok = regWrite(a, 0x6B, 0x00) && regWrite(a, 0x1C, 0x00) && regWrite(a, 0x1A, 0x03);
+    // 0x6B clock = gyro X PLL (steadier than the internal 8 MHz), 0x1B gyro +-500 deg/s, 0x1C accel +-2 g, 0x1A 44 Hz filter
+    ok = regWrite(a, 0x6B, 0x01) && regWrite(a, 0x1B, 0x08) && regWrite(a, 0x1C, 0x00) && regWrite(a, 0x1A, 0x03);
+    if (ok) regRead(a, 0x75, &who, 1);                 // WHO_AM_I: 0x68 on a real MPU-6050 (clones answer 0x70-0x73 and still work)
     return ok;
+  }
+
+  uint8_t who = 0;
+
+  // one burst: accel x y z (g), then temperature (skipped), then gyro x y z (deg/s, bias NOT removed)
+  bool readRaw(float* a, float* g) {
+    uint8_t d[14];
+    if (!regRead(addr, 0x3B, d, 14)) { ok = false; return false; }
+    for (int i = 0; i < 3; i++) {
+      a[i] = (int16_t)((d[2 * i] << 8) | d[2 * i + 1]) / 16384.0f;
+      g[i] = (int16_t)((d[8 + 2 * i] << 8) | d[9 + 2 * i]) / 65.5f;
+    }
+    return true;
   }
 
   bool read(float& pitch, float& roll, float& mag) {
@@ -461,6 +492,7 @@ static int batPercent(float v) {
 struct Reading {
   bool have = false, hasT = false, hasH = false, hasP = false, hasMpu = false, hasBat = false;
   int bat = 0;
+  float gyro = 0;                                // peak rotation rate since the last sample, deg/s
   float t = 0, h = 0, p = 0, mq = 0, db = 0, pitch = 0, roll = 0;
   bool shake = false, warm = false;
   uint8_t flags = 0;
@@ -475,6 +507,19 @@ static uint8_t view = 0;
 static uint32_t lastSample = 0;
 static uint32_t lastUp = 0;
 static bool sos = false;                       // latched until the user holds BOOT again
+
+// data-transfer health, shown on LCD view 5, in "status", and on the dashboard
+static uint32_t sentOk = 0, sentFail = 0, lastPostAt = 0, lastLatMs = 0;
+static int lastHttp = 0;
+static bool lastPostOk = false;
+static const char* lastVia = "-";
+static void postResult(const char* via, int code, uint32_t t0) {
+  const bool ok = code == 200, wasOk = lastPostOk;
+  lastVia = via; lastHttp = code; lastLatMs = millis() - t0; lastPostAt = millis(); lastPostOk = ok;
+  if (ok) sentOk++; else sentFail++;
+  if (sentOk + sentFail <= 10 || !ok || !wasOk)      // the first ten, every failure, and the recovery after one
+    Serial.printf("UPLOAD %s via %s  HTTP %d  %lu ms  (ok %lu, failed %lu)\n", ok ? "ok  " : "FAIL", via, code, (unsigned long)lastLatMs, (unsigned long)sentOk, (unsigned long)sentFail);
+}
 
 // ------------------------------ upload queue ---------------------------
 // Each packet remembers when it was taken, so the relay can place it correctly
@@ -500,6 +545,11 @@ static const Item& qFront() { return q[qHead]; }
 // milliseconds and would otherwise be missed. Impact + stillness = suspected fall,
 // decided here on the device so it works with no signal at all.
 static float peakDev = 0;                      // largest |g - 1| since the last sample()
+static float peakGyro = 0, curGyro = 0;        // largest / latest rotation rate |w| (deg/s), bias removed
+static float gBias[3] = { 0, 0, 0 };           // gyro zero offsets, measured at boot while the unit is still
+static float fusedPitch = 0, fusedRoll = 0;    // tilt from accelerometer + gyro (complementary filter)
+static bool fuseInit = false;
+static uint32_t fuseAt = 0;
 static uint32_t impactAt = 0, lastMoveAt = 0, pendingAt = 0;
 static bool fall = false, fallPending = false, fallNew = false;
 static void lcdShow();
@@ -508,13 +558,33 @@ static void pollMotion() {
   static uint32_t next = 0;
   if (!mpu.ok || (int32_t)(millis() - next) < 0) return;
   next = millis() + 40;
-  float tiltP, tiltR, mag;
-  if (!mpu.read(tiltP, tiltR, mag)) return;
+  float a[3], g[3];
+  if (!mpu.readRaw(a, g)) return;
   const uint32_t now = millis();
+  const float mag = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  const float gx = g[0] - gBias[0], gy = g[1] - gBias[1], gz = g[2] - gBias[2];
+  const float spin = sqrtf(gx * gx + gy * gy + gz * gz);
+  curGyro = spin;
+  if (spin > peakGyro) peakGyro = spin;
+
+  // Complementary filter: integrate the gyro for fast changes, pull toward the accelerometer's gravity direction to cancel drift.
+  // While the unit is accelerating (|a| not near 1 g) the accelerometer is not trusted, so only the gyro moves the estimate.
+  const float accP = atan2f(-a[0], sqrtf(a[1] * a[1] + a[2] * a[2])) * 57.29578f, accR = atan2f(a[1], a[2]) * 57.29578f;
+  float dt = fuseInit ? (now - fuseAt) * 0.001f : 0.0f;
+  fuseAt = now;
+  if (dt > 0.1f) dt = 0.1f;                                   // after a long blocking call, do not integrate a stale gap
+  if (!fuseInit) { fusedPitch = accP; fusedRoll = accR; fuseInit = true; }
+  else {
+    const float w = fabsf(mag - 1.0f) < 0.15f ? 0.04f : 0.0f;
+    fusedPitch = (1.0f - w) * (fusedPitch + gy * dt) + w * accP;
+    fusedRoll  = (1.0f - w) * (fusedRoll  + gx * dt) + w * accR;
+  }
+
   const float dev = fabsf(mag - 1.0f);
   if (dev > peakDev) peakDev = dev;
-  if (mag > FALL_IMPACT_G) { impactAt = now ? now : 1; lastMoveAt = now; }
-  else if (dev > MOVE_G) {
+  const bool tumble = spin > FALL_SPIN_DPS && mag > FALL_SPIN_G;     // fast rotation + a jolt: an impact even if the 2.2 g peak fell between samples
+  if (mag > FALL_IMPACT_G || tumble) { impactAt = now ? now : 1; lastMoveAt = now; }
+  else if (dev > MOVE_G || spin > MOVE_DPS) {                        // moving = it accelerates OR it rotates
     lastMoveAt = now;
     if (impactAt && now - impactAt > 3000) { impactAt = 0; fall = false; fallPending = false; }    // moving again: they got up
   }
@@ -527,6 +597,41 @@ static void pollMotion() {
       if (now - lastTick >= 1000) { lastTick = now; spkTone(2400, 150); lcdShow(); }
     }
   }
+}
+
+// Gyros always read a small constant offset. Measure it once at boot, while the board sits still, and subtract it.
+static void gyroCalibrate() {
+  if (!mpu.ok) return;
+  float sum[3] = { 0, 0, 0 }, a[3], g[3];
+  const int N = 200;
+  float worst = 0;
+  for (int i = 0; i < N; i++) {
+    if (!mpu.readRaw(a, g)) { Serial.println("gyro: read failed during calibration"); return; }
+    for (int k = 0; k < 3; k++) sum[k] += g[k];
+    const float s = sqrtf(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]);
+    if (s > worst) worst = s;
+    delay(5);
+  }
+  if (worst > 40.0f) { Serial.printf("gyro: board was moving during calibration (peak %.0f deg/s). Keep it still and type  gcal\n", worst); return; }
+  for (int k = 0; k < 3; k++) gBias[k] = sum[k] / N;
+  fuseInit = false;                                  // restart the tilt estimate from gravity
+  Serial.printf("gyro calibrated: bias %.2f %.2f %.2f deg/s\n", gBias[0], gBias[1], gBias[2]);
+}
+
+// "imu" in the Serial Monitor: proves the accelerometer AND the gyro are alive.
+static void imuDump() {
+  if (!mpu.ok) { Serial.println("MPU-6050 not found: check 0x68 (AD0 low), SDA 21 / SCL 22, 3V3"); return; }
+  Serial.printf("MPU WHO_AM_I 0x%02X%s, gyro bias %.2f %.2f %.2f deg/s\n", mpu.who, mpu.who == 0x68 ? "" : " (not the usual 0x68: a clone, it normally still works)", gBias[0], gBias[1], gBias[2]);
+  for (int i = 0; i < 12; i++) {
+    float a[3], g[3];
+    if (mpu.readRaw(a, g)) {
+      Serial.printf("acc %+.2f %+.2f %+.2f g (|a| %.2f) | gyro %+6.1f %+6.1f %+6.1f deg/s | tilt pitch %+5.1f roll %+5.1f\n",
+                    a[0], a[1], a[2], sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]), g[0] - gBias[0], g[1] - gBias[1], g[2] - gBias[2], fusedPitch, fusedRoll);
+    }
+    pollMotion();
+    delay(250);
+  }
+  Serial.println("Now rotate the board by hand and run  imu  again: the gyro columns must jump while |a| stays near 1.00 g. Still, gyro must read within +-2.");
 }
 
 // ------------------------------ display --------------------------------
@@ -562,7 +667,7 @@ static void lcdShow() {
     case 3:
       if (R.hasMpu) {
         snprintf(a, sizeof a, "PIT%+.0f ROL%+.0f", R.pitch, R.roll);
-        snprintf(b, sizeof b, "MOT %s", R.shake ? "SHAKE" : "STILL");
+        snprintf(b, sizeof b, "G%3.0f/s %s", R.gyro, R.shake ? "SHAKE" : "STILL");
       } else {
         snprintf(a, sizeof a, "MPU-6050 MISSING");
         snprintf(b, sizeof b, "CHECK 0x68");
@@ -579,13 +684,10 @@ static void lcdShow() {
 #endif
       break;
     case 5:
-      if (wifiUp()) {
-        snprintf(a, sizeof a, "WIFI %.11s", wifiSsid);
-        snprintf(b, sizeof b, "ONLINE Q:%d", qCount);
-      } else {
-        snprintf(a, sizeof a, "SIM CSQ %d", csq);
-        snprintf(b, sizeof b, "%s Q:%d", online ? "ONLINE" : "OFFLINE", qCount);
-      }
+      if (wifiUp()) snprintf(a, sizeof a, "WIFI %.11s", wifiSsid);
+      else          snprintf(a, sizeof a, "SIM CSQ %d %s", csq, online ? "ON" : "OFF");
+      if (sentOk + sentFail == 0) snprintf(b, sizeof b, "no upload Q:%d", qCount);
+      else snprintf(b, sizeof b, "%s %lus Q%d #%lu", lastPostOk ? "OK" : "ERR", (unsigned long)((millis() - lastPostAt) / 1000UL), qCount, (unsigned long)sentOk);
       break;
     default:
       snprintf(a, sizeof a, "I2C %s%s%s",
@@ -755,13 +857,15 @@ static bool wifiPost(const Item& it) {
   HTTPClient http;
   WiFiClientSecure sec;
   WiFiClient plain;
+  const uint32_t t0 = millis();
   const bool tls = !strncmp(url, "https://", 8);
-  if (tls) { sec.setInsecure(); if (!http.begin(sec, url)) return false; }
-  else if (!http.begin(plain, url)) return false;
+  if (tls) { sec.setInsecure(); if (!http.begin(sec, url)) { postResult("WIFI", -1, t0); return false; } }
+  else if (!http.begin(plain, url)) { postResult("WIFI", -1, t0); return false; }
   http.setTimeout(8000);
   http.addHeader("Content-Type", "application/json");
   const int code = http.POST((uint8_t*)out, strlen(out));
   http.end();
+  postResult("WIFI", code, t0);
   if (code != 200) Serial.printf("WiFi POST failed, HTTP %d (401 = wrong key, 400 = bad packet, negative = cannot reach the relay)\n", code);
   return code == 200;
 }
@@ -770,19 +874,21 @@ static bool httpPost(const Item& it) {
   static char out[360];
   if (!stampBody(it, out, sizeof out)) return true;       // malformed: drop it rather than retry forever
   const char* body = out;
+  const uint32_t t0 = millis();
   char cmd[64];
   snprintf(cmd, sizeof cmd, "AT+HTTPDATA=%u,20000", (unsigned)strlen(body));
   flushSim();
   sim.println(cmd);
-  if (!waitFor("DOWNLOAD", 5000)) return false;
+  if (!waitFor("DOWNLOAD", 5000)) { postResult("SIM", -1, t0); return false; }
   sim.print(body);
-  if (!waitFor("OK", 20000)) return false;
+  if (!waitFor("OK", 20000)) { postResult("SIM", -1, t0); return false; }
 
   flushSim();
   sim.println("AT+HTTPACTION=1");
-  if (!waitFor("+HTTPACTION:", 45000)) return false;
+  if (!waitFor("+HTTPACTION:", 45000)) { postResult("SIM", -1, t0); return false; }
   const char* c = strchr(line, ',');
   const int status = c ? atoi(c + 1) : -1;
+  postResult("SIM", status, t0);
   if (status != 200) Serial.printf("POST failed, HTTP %d (601/603 = network, 401 = wrong key, 400 = bad packet)\n", status);
   return status == 200;
 }
@@ -866,6 +972,13 @@ static void handleCmd(char* s) {
       if (L < 6 || L > 18 || digits + (v[0] == '+' ? 1 : 0) != L) { Serial.println("use international format, e.g. sms +919876543210"); }
       else { strlcpy(smsTo[smsN], v, sizeof smsTo[0]); char k[8]; snprintf(k, sizeof k, "sms%d", smsN); saveCfg(k, smsTo[smsN]); smsN++; Serial.printf("sms number %d saved: %s (texts the position on SOS or fall)\n", smsN, v); }
     }
+  } else if (!strcmp(s, "test")) {
+    lastUp = 0;                                         // the main loop queues a packet at once; watch the UPLOAD line that follows
+    Serial.println("test: sending a packet now (watch for the UPLOAD line)...");
+  } else if (!strcmp(s, "imu")) {
+    imuDump();
+  } else if (!strcmp(s, "gcal")) {
+    gyroCalibrate();
   } else if (!strncmp(s, "apn ", 4)) {
     char* v = s + 4; while (*v == ' ') v++;
     strlcpy(apn, v, sizeof apn); saveCfg("apn", apn); online = false;
@@ -874,9 +987,11 @@ static void handleCmd(char* s) {
     Serial.printf("relay=%s  apn=%s  key=%s...  sim=%s online=%d  queued=%d  csq=%d\n",
                   relay, apn, String(devKey).substring(0, 4).c_str(), simOn ? "on" : "off", online, qCount, csq);
     Serial.printf("wifi=%s  %s\n", wifiSsid[0] ? wifiSsid : "(not set)", wifiUp() ? "CONNECTED" : "not connected");
+    Serial.printf("uploads ok=%lu failed=%lu  last=%s HTTP %d %lu ms, %lu s ago   queued=%d\n", (unsigned long)sentOk, (unsigned long)sentFail, lastVia, lastHttp, (unsigned long)lastLatMs, sentOk + sentFail ? (unsigned long)((millis() - lastPostAt) / 1000UL) : 0UL, qCount);
+    Serial.printf("imu=%s gyro now %.1f deg/s  tilt %.1f/%.1f\n", mpu.ok ? "ok" : "MISSING", curGyro, fusedPitch, fusedRoll);
     Serial.printf("signing=%s  id=%s  boot#%lu   sms numbers=%d   battery=%s\n", devId[0] ? "ON" : "off", devId[0] ? devId : "(not set)", (unsigned long)bootNo, smsN, R.hasBat ? String(R.bat).c_str() : "n/a");
   } else {
-    Serial.println("commands: relay <http(s)://host> | id <device id> | key <device key> | wifi <ssid> <password> | wifi off | sim on|off | sms <+number> | sms clear | sms test | apn <name> | status");
+    Serial.println("commands: relay <http(s)://host> | id <device id> | key <device key> | wifi <ssid> <password> | wifi off | sim on|off | sms <+number> | sms clear | sms test | apn <name> | test | imu | gcal | status");
   }
 }
 
@@ -926,15 +1041,13 @@ static void sample() {
   R.warm = millis() < MQ_WARMUP_MS;
 
   R.hasMpu = false; R.shake = false;
-  if (mpu.ok) {
-    float mag = 1.0f;
-    if (mpu.read(R.pitch, R.roll, mag)) {
-      R.hasMpu = true;
-      if (fabsf(mag - 1.0f) > peakDev) peakDev = fabsf(mag - 1.0f);
-      R.shake = peakDev > SHAKE_G;               // any shake since the last sample, not just this instant
-    }
+  if (mpu.ok && fuseInit) {                      // pollMotion() has been feeding the accelerometer + gyro filter every 40 ms
+    R.hasMpu = true;
+    R.pitch = fusedPitch; R.roll = fusedRoll;
+    R.gyro = peakGyro;
+    R.shake = peakDev > SHAKE_G;                 // any shake since the last sample, not just this instant
   }
-  peakDev = 0;
+  peakDev = 0; peakGyro = 0;
 
   uint8_t flags = 0;
   if (R.mq > MQ_ALERT && !R.warm) flags |= 0x01;
@@ -959,7 +1072,7 @@ static void sample() {
   if (R.hasT) jb(lastBody, sizeof lastBody, len, ",\"t\":%.2f", R.t);
   if (R.hasH) jb(lastBody, sizeof lastBody, len, ",\"h\":%.2f", R.h);
   if (R.hasP) jb(lastBody, sizeof lastBody, len, ",\"p\":%.2f", R.p);
-  if (R.hasMpu) jb(lastBody, sizeof lastBody, len, ",\"pitch\":%.1f,\"roll\":%.1f", R.pitch, R.roll);
+  if (R.hasMpu) jb(lastBody, sizeof lastBody, len, ",\"pitch\":%.1f,\"roll\":%.1f,\"gyro\":%.0f", R.pitch, R.roll, R.gyro);
 #if USE_GPS
   if (gpsFix) {
     jb(lastBody, sizeof lastBody, len, ",\"lat\":%.6f,\"lon\":%.6f,\"sats\":%d", gpsLat, gpsLon, gpsSats);
@@ -1050,11 +1163,12 @@ void setup() {
 
   if (!bme.begin(BME_ADDR)) bme.begin(0x77);
   mpu.begin(MPU_ADDR);
+  if (mpu.ok) { lcd.row(1, "gyro: hold still"); delay(300); gyroCalibrate(); }
 
   Serial.printf("\nI2C: LCD %s(0x%02X)  BME280 %s%s  MPU6050 %s\n",
                 lcd.ok ? "ok" : "MISSING", lcd.addr,
                 bme.ok ? "ok" : "MISSING", (bme.ok && !bme.hasHum) ? " (BMP280: no humidity)" : "",
-                mpu.ok ? "ok" : "MISSING");
+                mpu.ok ? "ok (accel + gyro)" : "MISSING");
 
 #if USE_GPS
   gps.setRxBufferSize(1024);

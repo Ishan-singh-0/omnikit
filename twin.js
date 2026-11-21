@@ -33,7 +33,7 @@
     coldWarn: 5, coldDanger: 0,
     inactiveWarn: 10, inactiveDanger: 25,   // minutes without movement
     silentWarn: 5, silentDanger: 15,        // minutes without a packet
-    moveMps: 0.5, moveDeg: 8,               // what counts as "moving"
+    moveMps: 0.5, moveDeg: 8, moveDps: 15,               // what counts as "moving"
     corridor: 150,                          // metres either side of the planned route
     fixed: false,                           // true for a base station: it is not a person, so no inactivity or fall logic
     route: null, now: null
@@ -102,13 +102,14 @@
     let pos = null;
     for (let i = rows.length - 1; i >= 0; i--) if (fin(rows[i].lat) && fin(rows[i].lon)) { pos = rows[i]; break }
     if (pos) m.pos = { lat: pos.lat, lon: pos.lon, sats: pos.sats, alt: fin(pos.alt) ? pos.alt : null, ts: pos.ts, ageSec: Math.max(0, Math.round((now - pos.ts) / 1000)) };
-    for (const k of ['t', 'h', 'p', 'mq', 'mic', 'csq', 'bat']) { for (let i = rows.length - 1; i >= 0; i--) if (fin(rows[i][k])) { m[k] = rows[i][k]; break } }
+    for (const k of ['t', 'h', 'p', 'mq', 'mic', 'csq', 'bat', 'gyro']) { for (let i = rows.length - 1; i >= 0; i--) if (fin(rows[i][k])) { m[k] = rows[i][k]; break } }
 
     const moving = (a, b) => {
       if ((b.flags | 0) & FLAG.SHAKE) return true;
       const dt = (b.ts - a.ts) / 1000;
       if (dt <= 0 || dt > 300) return false;           // a long gap says nothing about movement
       if (fin(a.lat) && fin(b.lat) && fin(a.lon) && fin(b.lon) && dist(a.lat, a.lon, b.lat, b.lon) / dt >= o.moveMps) return true;
+      if (fin(b.gyro) && b.gyro >= o.moveDps) return true;                       // the MPU-6050 gyro: it is rotating
       if (fin(a.pitch) && fin(b.pitch) && Math.abs(b.pitch - a.pitch) >= o.moveDeg) return true;
       if (fin(a.roll) && fin(b.roll) && Math.abs(b.roll - a.roll) >= o.moveDeg) return true;
       return false;
@@ -265,6 +266,7 @@
       const storm = Math.max(0, m - 26);
       let t = 21 - 6.5 * climb / 1000 - 0.4 * storm + n(0.15);
       const h = clamp(55 + (m > 18 ? 0.9 * (m - 18) : 0) + n(1), 20, 95);
+      let gyro = fixed ? Math.abs(n(0.4)) : Math.abs(28 + n(14));
       let lat, lon, pitch, roll, flags = 0, mq = 1.35 + n(0.05), mic = 46 + n(5) + (m > 35 ? 10 : 0), csq = clamp(Math.round(17 + n(2)), 8, 26), bat = fixed ? null : clamp(Math.round(96 - 0.35 * m - (kind === 'buddy' ? 4 : 0) + n(0.4)), 5, 100), sats = clamp(Math.round(8 + n(1.2)), 6, 10);
       if (fixed) {
         lat = START.lat + n(0.00002); lon = START.lon + n(0.00002); pitch = n(0.3); roll = n(0.3);
@@ -275,8 +277,8 @@
         pitch = -8 + n(5); roll = 4 + n(6);
         if (kind === 'hiker' && m >= sim.FALL_MIN) {
           lat = trail(sim.FALL_MIN).lat + n(0.00002); lon = trail(sim.FALL_MIN).lon + 0.0006 * 8 + n(0.00002);
-          if (m === sim.FALL_MIN) { flags |= FLAG.SHAKE | FLAG.LOUD; pitch = 68; roll = -35; mic = 88 }
-          else { flags |= FLAG.FALL; pitch = 66 + n(0.3); roll = -33 + n(0.3); mic = 40 + n(3) }
+          if (m === sim.FALL_MIN) { flags |= FLAG.SHAKE | FLAG.LOUD; pitch = 68; roll = -35; mic = 88; gyro = 520 }
+          else { flags |= FLAG.FALL; pitch = 66 + n(0.3); roll = -33 + n(0.3); mic = 40 + n(3); gyro = Math.abs(n(0.8)) }
           if (m >= sim.SOS_MIN) flags |= FLAG.SOS;
           if (m >= sim.FALL_MIN + 2) csq = clamp(Math.round(9 + n(1)), 6, 12);
         }
@@ -284,11 +286,11 @@
       if (kind === 'hiker' && m > sim.LAST_MIN) return null;           // the radio dies: nothing more arrives
       if (inj.smoke) { mq += 1.2; flags |= FLAG.MQ }
       if (inj.loud) { mic = 92; flags |= FLAG.LOUD }
-      if (inj.fall) { flags |= FLAG.FALL | FLAG.SHAKE; pitch = 64; roll = -30 }
+      if (inj.fall) { flags |= FLAG.FALL | FLAG.SHAKE; pitch = 64; roll = -30; gyro = 480 }
       if (inj.sos) flags |= FLAG.SOS;
       if (inj.cold) t = -3;
       if (inj.heat) t = 41;
-      return { t: round(t, 2), h: round(h, 1), p: round(p, 2), mq: round(mq, 3), mic: round(mic, 1), pitch: round(pitch, 1), roll: round(roll, 1), lat: round(lat, 6), lon: round(lon, 6), sats, alt: round(alt, 1), flags, csq, ...(bat === null ? {} : { bat }) };
+      return { t: round(t, 2), h: round(h, 1), p: round(p, 2), mq: round(mq, 3), mic: round(mic, 1), pitch: round(pitch, 1), roll: round(roll, 1), gyro: round(gyro, 0), lat: round(lat, 6), lon: round(lon, 6), sats, alt: round(alt, 1), flags, csq, ...(bat === null ? {} : { bat }) };
     }
   };
 

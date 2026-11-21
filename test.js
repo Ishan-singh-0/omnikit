@@ -309,3 +309,31 @@ test('rescuer outcomes become measured accuracy', async () => {
     assert.ok(s.byTrigger.sos && s.byTrigger.sos.real === 1, 'accuracy is tracked per rule');
   } finally { srv.kill() }
 });
+
+test('gyro: rotation counts as movement', () => {
+  const still = [], spinning = [];
+  for (let i = 0; i <= 14; i++) {
+    const base = { ts: T0 + i * MIN, t: 18, h: 50, p: 900, pitch: 3, roll: 2, flags: 0 };    // same tilt, no GPS travel: only the gyro differs
+    still.push({ ...base, gyro: 0.6 });
+    spinning.push({ ...base, gyro: 40 });
+  }
+  assert.ok(has(T.assess(still, { now: still[14].ts }), 'still'), 'a board that is not rotating or moving is "stopped"');
+  assert.ok(!has(T.assess(spinning, { now: spinning[14].ts }), 'still'), 'a rotating board is moving, even with the same tilt');
+  assert.equal(T.assess(spinning, { now: spinning[14].ts }).metrics.gyro, 40);
+});
+
+test('relay: gyro field and data-transfer stats', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'omnikit-gyro-')), port = 19300 + Math.floor(Math.random() * 90);
+  const srv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT: port, DATA_FILE: path.join(dir, 'data.json'), DEMO: '' }, stdio: 'ignore' });
+  try {
+    for (let i = 0; i < 40; i++) { try { if ((await req(port, 'GET', '/api/health')).s === 200) break } catch {} await wait(100) }
+    const reg = await req(port, 'POST', '/api/register', { user: 'gyro1', pass: 'secret1' }), auth = { authorization: 'Bearer ' + reg.j.token };
+    const dev = (await req(port, 'POST', '/api/devices', { name: 'IMU test' }, auth)).j;
+    await req(port, 'POST', '/ingest?key=' + dev.key, { t: 20, h: 50, p: 900, pitch: 4, roll: -2, gyro: 37, flags: 0 });
+    await req(port, 'POST', '/ingest?key=' + dev.key, { t: 20, h: 50, p: 900, pitch: 4, roll: -2, gyro: 1, flags: 0, ago: 120 });   // queued in a dead zone
+    const d = (await req(port, 'GET', '/api/devices', null, auth)).j[0];
+    assert.equal(d.pkts, 2); assert.equal(d.late, 1, 'late-arriving packets are counted');
+    assert.ok(d.rows.some(r => r.gyro === 37), 'the gyro value is stored');
+    assert.equal(d.risk.metrics.gyro !== undefined, true);
+  } finally { srv.kill() }
+});

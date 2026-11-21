@@ -58,7 +58,7 @@ if (!DEMO && db.users.admin && db.users.admin.demo) {   // leftover demo account
 }
 
 const SENSORS = ['t', 'h', 'p', 'mq', 'tu', 'mic'];                                    // at least one must be present
-const OTHER = ['pitch', 'roll', 'lat', 'lon', 'alt', 'sats', 'flags', 'bat'];                // stored when sent
+const OTHER = ['pitch', 'roll', 'gyro', 'lat', 'lon', 'alt', 'sats', 'flags', 'bat'];                // stored when sent
 const num = v => (typeof v === 'number' ? v : (v === undefined || v === null || v === '' ? NaN : Number(v)));
 const deviceByKey = k => k ? Object.keys(db.devices).find(i => same(db.devices[i].key, k)) : undefined;
 const PAGES = { '/': 'login.html', '/app': 'index.html', '/app.html': 'index.html', '/index.html': 'index.html', '/login': 'login.html', '/login.html': 'login.html' };
@@ -103,7 +103,7 @@ function evalDevice(id, notify, asOf) {
 }
 for (const id of Object.keys(db.devices)) if ((hist[id] || []).length) last[id] = assessNow(id);   // restart must not re-alert
 setInterval(() => Object.keys(db.devices).forEach(id => evalDevice(id, true)), 30000);          // the dead-man's switch
-const view = (id, v) => ({ id, key: v.key, share: v.share, name: v.name, kind: v.kind || 'person', route: v.route || null, rows: (hist[id] || []).slice(-90), risk: assessNow(id), events: (db.events[id] || []).slice(-60), incident: db.incidents[id] || null, signed: !!v.signed, rescue: !!(v.rescue || v.demo), mine: v.owner });
+const view = (id, v) => ({ id, key: v.key, share: v.share, name: v.name, kind: v.kind || 'person', route: v.route || null, rows: (hist[id] || []).slice(-90), risk: assessNow(id), events: (db.events[id] || []).slice(-60), incident: db.incidents[id] || null, signed: !!v.signed, pkts: v.pkts || 0, late: v.late || 0, lastAt: v.lastAt || null, rescue: !!(v.rescue || v.demo), mine: v.owner });
 
 // ---- judge demo profile: SEED_DEMO=1 or --seed ---------------------------------------
 // Sign in as "user 1" / "user" (spaces are ignored in usernames). The account holds four units:
@@ -204,6 +204,7 @@ http.createServer((q, s) => {
       h.push({ ...packet, ts });
       if (h.length > 1 && h[h.length - 2].ts > ts) h.sort((a, b) => a.ts - b.ts);
       while (h.length > 700) h.shift();
+      const dvs = db.devices[id]; dvs.pkts = (dvs.pkts || 0) + 1; dvs.lastAt = Date.now(); if (ago > 30) dvs.late = (dvs.late || 0) + 1;   // transfer health, shown on the dashboard
       touch(); evalDevice(id, true, ago > 30 ? ts : undefined);
       return j(200, { ok: 1, id });      // keep tiny: SIM800L has a small HTTP read buffer
     }
