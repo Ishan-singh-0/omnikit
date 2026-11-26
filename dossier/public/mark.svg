@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tweak’d">
+<defs>
+<radialGradient id="mbg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(332 108) rotate(100) scale(470)"><stop stop-color="#3a2c1c"/><stop offset=".45" stop-color="#1c1915"/><stop offset="1" stop-color="#0b0a09"/></radialGradient>
+<linearGradient id="mg" x1="80" y1="150" x2="432" y2="340" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd27a"/><stop offset=".5" stop-color="#f0a23a"/><stop offset="1" stop-color="#e5533f"/></linearGradient>
+<linearGradient id="mt" x1="0" y1="338" x2="0" y2="450" gradientUnits="userSpaceOnUse"><stop stop-color="#6fe0cc"/><stop offset="1" stop-color="#4fb3a2" stop-opacity=".15"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="120" fill="url(#mbg)"/>
+<rect x="1.5" y="1.5" width="509" height="509" rx="118.5" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="3"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M80 358H150L228 419L274 385L332 433L408 373H432" stroke="url(#mt)" stroke-width="13" stroke-dasharray=".1 27"/>
+<path d="M80 322H150L228 204L274 270L332 178L408 294H432" stroke="url(#mg)" stroke-width="30"/>
+<path d="M298 76a48 48 0 0 0 0 68M366 76a48 48 0 0 1 0 68" stroke="#ffd27a" stroke-opacity=".85" stroke-width="12"/>
+<path d="M270 52a86 86 0 0 0 0 116M394 52a86 86 0 0 1 0 116" stroke="#ffd27a" stroke-opacity=".32" stroke-width="10"/>
+</g>
+<circle cx="332" cy="110" r="21" fill="#fff3d6"/>
+</svg>

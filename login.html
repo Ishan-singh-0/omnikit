@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sign in · OMNIKIT survival twin</title>
+<title>Sign in · Tweak’d survival twin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%2264%22%20height%3D%2264%22%20role%3D%22img%22%20aria-label%3D%22Tweak%E2%80%99d%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22fg%22%20x1%3D%2280%22%20y1%3D%22150%22%20x2%3D%22432%22%20y2%3D%22340%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20stop-color%3D%22%23ffd27a%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23f0a23a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e5533f%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22120%22%20fill%3D%22%2314110e%22%2F%3E%3Cpath%20d%3D%22M72%20372H132L226%20232L278%20308L344%20204L440%20356%22%20fill%3D%22none%22%20stroke%3D%22url(%23fg)%22%20stroke-width%3D%2252%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%22344%22%20cy%3D%22112%22%20r%3D%2240%22%20fill%3D%22%23fff3d6%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -11,7 +12,7 @@ body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1
 .art{position:relative;overflow:hidden;background:var(--side);border-right:1px solid var(--line);padding:44px 52px;display:flex;flex-direction:column;justify-content:space-between;min-height:100vh}
 .art canvas{position:absolute;inset:0;width:100%;height:100%}
 .art>*{position:relative}
-.brand{font:800 30px "Playfair Display",Georgia,serif;letter-spacing:-.01em}
+.brand{display:flex;align-items:center;gap:16px}.brand .bm{width:68px;height:68px;flex:none;filter:drop-shadow(0 8px 24px rgba(240,162,58,.22))}.brand .bw{width:190px;height:auto}
 h1{font:800 clamp(40px,5.4vw,76px)/1.02 "Playfair Display",Georgia,serif;letter-spacing:-.02em;margin:0;max-width:13ch}
 .lead{color:var(--mute);max-width:44ch;margin:18px 0 0}
 .chain{display:flex;flex-wrap:wrap;gap:8px;font:12px "DM Mono",monospace;color:var(--mute)}.chain span{border:1px solid var(--line);border-radius:99px;padding:4px 12px;background:rgba(13,12,10,.7)}
@@ -29,10 +30,10 @@ label{display:block;font:500 13px Inter,sans-serif;color:var(--mute);margin:14px
 a:focus-visible,button:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
 @media(max-width:860px){body{grid-template-columns:1fr}.art{min-height:0;padding:28px 24px 36px;border-right:0;border-bottom:1px solid var(--line);gap:26px}h1{font-size:40px}}
 </style></head><body>
-<div class="art"><canvas id="trace" aria-hidden="true"></canvas><div class="brand">OMNIKIT</div>
+<div class="art"><canvas id="trace" aria-hidden="true"></canvas><div class="brand"><svg class="bm" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Tweak’d"><defs><radialGradient id="mbg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(332 108) rotate(100) scale(470)"><stop stop-color="#3a2c1c"/><stop offset=".45" stop-color="#1c1915"/><stop offset="1" stop-color="#0b0a09"/></radialGradient><linearGradient id="mg" x1="80" y1="150" x2="432" y2="340" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd27a"/><stop offset=".5" stop-color="#f0a23a"/><stop offset="1" stop-color="#e5533f"/></linearGradient><linearGradient id="mt" x1="0" y1="338" x2="0" y2="450" gradientUnits="userSpaceOnUse"><stop stop-color="#6fe0cc"/><stop offset="1" stop-color="#4fb3a2" stop-opacity=".15"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#mbg)"/><rect x="1.5" y="1.5" width="509" height="509" rx="118.5" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="3"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M80 358H150L228 419L274 385L332 433L408 373H432" stroke="url(#mt)" stroke-width="13" stroke-dasharray=".1 27"/><path d="M80 322H150L228 204L274 270L332 178L408 294H432" stroke="url(#mg)" stroke-width="30"/><path d="M298 76a48 48 0 0 0 0 68M366 76a48 48 0 0 1 0 68" stroke="#ffd27a" stroke-opacity=".85" stroke-width="12"/><path d="M270 52a86 86 0 0 0 0 116M394 52a86 86 0 0 1 0 116" stroke="#ffd27a" stroke-opacity=".32" stroke-width="10"/></g><circle cx="332" cy="110" r="21" fill="#fff3d6"/></svg><svg class="bw" xmlns="http://www.w3.org/2000/svg" viewBox="-14 40 708 170" role="img" aria-label="Tweak’d"><g fill="none" stroke="#f4efe4" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><path d="M20 70V166C20 183 30 191 46 191M2 111H46"/><path d="M78 111L103 190L128 128L153 190L178 111"/><path d="M214 150H292C292 126 275 109 253 109C231 109 214 127 214 150C214 173 231 191 255 191C268 191 279 186 286 178"/><circle cx="367" cy="150" r="41"/><path d="M408 109V191"/><path d="M446 59V191M506 109L449 154M473 136L512 191"/><circle cx="624" cy="150" r="41"/><path d="M665 59V191"/></g><path d="M548 56c10 0 17 7 17 17c0 17-10 29-23 36c-4 2-8-3-5-6c6-6 9-11 10-17c-9-1-15-7-15-14c0-9 7-16 16-16z" fill="#f0a23a"/></svg></div>
 <div><h1>Know where they are, and how they are.</h1><p class="lead">Sign in to see every unit you own as a live digital twin: position, conditions, and a risk score you can explain.</p></div>
-<div class="chain"><span>sensors</span><span>ESP32</span><span>SIM800L</span><span>risk engine</span><span>rescue alert</span></div></div>
-<div class="formside"><form class="box" id="f" novalidate><h2 id="ttl">Welcome back</h2><p class="s" id="sub">Sign in with your OMNIKIT account.</p>
+<div class="chain"><span>live twin</span><span>risk score</span><span>weather</span><span>route</span><span>rescue alert</span></div></div>
+<div class="formside"><form class="box" id="f" novalidate><h2 id="ttl">Welcome back</h2><p class="s" id="sub">Sign in with your Tweak’d account.</p>
 <div class="seg" role="tablist"><button type="button" role="tab" id="tIn" aria-selected="true">Sign in</button><button type="button" role="tab" id="tUp" aria-selected="false">Create account</button></div>
 <label for="u">Username</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
 <label for="p">Password</label><div class="f"><input id="p" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye" aria-label="Show password">show</button></div>
@@ -41,7 +42,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--saffron);outline-of
 <p class="hint" id="demoHint" hidden>Demo accounts for judges: <b>user 1</b> / <b>user</b> (a hiker) · <a href="#" id="fillDemo">fill it in</a><br><b>rescuer 1</b> / <b>rescue</b> (the rescue team) · <a href="#" id="fillRes">fill it in</a></p>
 <p class="hint" id="already" hidden>Already signed in as <b id="alreadyName"></b>. <a href="/app">Continue to the dashboard</a> or <a href="#" id="signOut">sign out</a>.</p>
 <p class="err" id="err" role="alert"></p><button class="go" id="go">Sign in</button>
-<div class="alt">The first account created on a fresh relay becomes the admin and sees every device.<br>No hardware yet? <a href="app.html?demo=1">Explore the demo</a></div></form></div>
+<div class="alt">The first account created on a fresh relay becomes the admin and sees every device.<br>Just looking? <a href="app.html?demo=1">Explore the demo</a></div></form></div>
 <script>
 const $=s=>document.querySelector(s);let mode="login";
 const K=k=>"omnikit_"+k;try{$("#u").value=localStorage.getItem(K("last"))||""}catch{}
@@ -49,7 +50,7 @@ const K=k=>"omnikit_"+k;try{$("#u").value=localStorage.getItem(K("last"))||""}ca
 let STATIC=false;fetch("/api/health").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(j.demo)$("#demoHint").hidden=false}).catch(()=>{STATIC=true;$("#demoHint").hidden=false;$("#sub").textContent="Static demo: there is no server here, so only the two demo accounts work."});$("#fillDemo").onclick=e=>{e.preventDefault();$("#u").value="user 1";$("#p").value="user";$("#p").type="text"};
 $("#fillRes").onclick=e=>{e.preventDefault();$("#u").value="rescuer 1";$("#p").value="rescue";$("#p").type="text"};
 $("#signOut").onclick=()=>{try{["token","user","role"].forEach(k=>localStorage.removeItem(K(k)))}catch{}$("#already").hidden=true};
-function setMode(m){mode=m;const up=m==="register";$("#tIn").setAttribute("aria-selected",!up);$("#tUp").setAttribute("aria-selected",up);$("#ttl").textContent=up?"Create your account":"Welcome back";$("#sub").textContent=up?"Takes ten seconds. You can add devices right after.":"Sign in with your OMNIKIT account.";$("#go").textContent=up?"Create account":"Sign in";$("#rule").hidden=!up;$("#invWrap").hidden=!up;$("#p").autocomplete=up?"new-password":"current-password";$("#err").textContent=""}
+function setMode(m){mode=m;const up=m==="register";$("#tIn").setAttribute("aria-selected",!up);$("#tUp").setAttribute("aria-selected",up);$("#ttl").textContent=up?"Create your account":"Welcome back";$("#sub").textContent=up?"Takes ten seconds. You can add devices right after.":"Sign in with your Tweak’d account.";$("#go").textContent=up?"Create account":"Sign in";$("#rule").hidden=!up;$("#invWrap").hidden=!up;$("#p").autocomplete=up?"new-password":"current-password";$("#err").textContent=""}
 $("#tIn").onclick=()=>setMode("login");$("#tUp").onclick=()=>setMode("register");
 $("#eye").onclick=()=>{const h=$("#p").type==="password";$("#p").type=h?"text":"password";$("#eye").textContent=h?"hide":"show"};
 $("#f").onsubmit=async e=>{e.preventDefault();const go=$("#go"),u=$("#u").value.trim(),p=$("#p").value;if(!u||!p){$("#err").textContent="Enter a username and password.";return}
@@ -57,7 +58,7 @@ if(STATIC){const n=u.toLowerCase().replace(/\s+/g,""),ok={user1:["user","owner"]
 go.disabled=true;const t=go.textContent;go.textContent="Please wait…";$("#err").textContent="";
 try{const r=await fetch("/api/"+mode,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({user:u,pass:p,invite:mode==="register"?$("#inv").value:undefined})});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong");
 localStorage.setItem(K("token"),j.token);localStorage.setItem(K("user"),j.user);localStorage.setItem(K("role"),j.role);localStorage.setItem(K("last"),j.user);location.replace("/app")}
-catch(x){$("#err").textContent=/fetch|JSON|Unexpected|Load failed/.test(x.message)?"Can’t reach the OMNIKIT relay. Open this page from your relay server.":x.message==="taken"?"That username is taken.":x.message==="wrong login"?"Username or password is wrong.":x.message;go.disabled=false;go.textContent=t}};
+catch(x){$("#err").textContent=/fetch|JSON|Unexpected|Load failed/.test(x.message)?"Can’t reach the Tweak’d relay. Open this page from your relay server.":x.message==="taken"?"That username is taken.":x.message==="wrong login"?"Username or password is wrong.":x.message;go.disabled=false;go.textContent=t}};
 (()=>{const c=$("#trace"),x=c.getContext("2d");let w,h,t=0;const rs=()=>{w=c.width=c.offsetWidth*devicePixelRatio;h=c.height=c.offsetHeight*devicePixelRatio};rs();addEventListener("resize",rs);const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
 function y(i){const k=i*.012+t;return h*.62+Math.sin(k)*h*.05+Math.sin(k*2.3+1)*h*.03+Math.sin(k*.41)*h*.06}
 (function f(){x.clearRect(0,0,w,h);x.strokeStyle="rgba(236,232,222,.05)";x.lineWidth=1;for(let i=0;i<w;i+=48*devicePixelRatio){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let j=0;j<h;j+=48*devicePixelRatio){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}

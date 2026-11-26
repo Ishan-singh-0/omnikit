@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: omnikit
+    name: tweakd
     runtime: docker
     plan: starter
     healthCheckPath: /api/health
@@ -14,6 +14,6 @@ services:
       # - key: TELEGRAM_CHAT
       # - key: ALERT_WEBHOOK
     disk:
-      name: omnikit-data
+      name: tweakd-data
       mountPath: /data
       sizeGB: 1

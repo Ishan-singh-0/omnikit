@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  tunnel.sh — public PLAIN-HTTP URL for the OMNIKIT relay
+#  tunnel.sh — public PLAIN-HTTP URL for the Tweak’d relay
 #
 #  The SIM800L has no TLS, so https:// URLs are useless to it. Pinggy's
 #  free SSH tunnel answers on port 80 without redirecting, which is what
@@ -50,7 +50,7 @@ banner() {
   local url="$1"
   echo
   echo "======================================================================"
-  echo " OMNIKIT relay is public on plain HTTP:"
+  echo " Tweak’d relay is public on plain HTTP:"
   echo "   $url"
   echo
   echo " Type this into the ESP32 Serial Monitor (115200 baud, newline):"

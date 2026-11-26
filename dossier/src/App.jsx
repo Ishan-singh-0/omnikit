@@ -1,5 +1,5 @@
 /* =============================================================================
-   OMNIKIT — single-file interactive dossier / digital twin
+   Tweak’d — single-file interactive dossier / digital twin
    Stack: React + Tailwind CSS + Framer Motion + lucide-react
    Drop this in as src/App.jsx. No other files required.
 
@@ -129,7 +129,7 @@ const BUILD_STEPS = [
     goal: "All three devices answer on one bus and the 16x2 shows real numbers.",
     checks: [
       "Scan returns 0x27 (or 0x3F), 0x76 (or 0x77) and 0x68",
-      "Backlight on, contrast pot adjusted, 'OMNIKIT' visible",
+      "Backlight on, contrast pot adjusted, 'Tweak’d' visible",
       "Temperature and pressure track the room; tilt changes when you rotate the board",
     ],
   },
@@ -247,7 +247,7 @@ const FW_TABS = [
 // I2C: LCD 0x27 + BME280 0x76 + MPU-6050 0x68
 Wire.begin(21, 22, 100000);
 lcd.begin();                    // HW-061 backpack
-lcd.line(0, "OMNIKIT");
+lcd.line(0, "Tweak’d");
 lcd.line(1, "starting...");
 
 if (!bme.begin(0x76)) bme.begin(0x77);
@@ -313,7 +313,7 @@ sim.println("AT+HTTPACTION=1");  // expect +HTTPACTION: 1,200
 ];
 
 const BOOT_SCREENS = [
-  ["OMNIKIT V1.0    ", "booting...      "],
+  ["Tweak’d V1.0    ", "booting...      "],
   ["I2C 27 68 76    ", "sensors ok      "],
   ["SENSORS READY   ", "BOOT = next view"],
 ];
@@ -884,12 +884,8 @@ export default function App() {
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#060709]/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
           <button onClick={() => go("twin")} className="flex shrink-0 items-center gap-2.5">
-            <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="30" height="30" rx="8" stroke="white" strokeOpacity="0.22" />
-              <path d="M9 22V10l7 8 7-8v12" stroke="#10B981" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="16" cy="16" r="1.7" fill="#10B981" />
-            </svg>
-            <span className="font-display text-[13px] font-bold uppercase tracking-[0.18em]">Omnikit</span>
+            <img src="./mark.svg" width="30" height="30" alt="" />
+            <span className="font-display text-[13px] font-bold uppercase tracking-[0.18em]">Tweak’d</span>
             <span className="hidden items-center gap-1.5 font-mono text-[10px] text-[#64748B] sm:flex">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-70" />
@@ -2408,7 +2404,7 @@ export default function App() {
                   <path d="M9 22V10l7 8 7-8v12" stroke="#10B981" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span className="font-display text-[12px] font-bold uppercase tracking-[0.2em]">
-                  Omnikit V1
+                  Tweak’d V1
                 </span>
               </div>
               <p className="mt-3 max-w-md text-[12px] leading-relaxed text-[#64748B]">
@@ -2434,7 +2430,7 @@ export default function App() {
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-5 font-mono text-[10px] text-[#334155]">
-            <span>OMNIKIT · national hackathon prototype</span>
+            <span>Tweak’d · national hackathon prototype</span>
             <span className="flex items-center gap-1.5">
               <Gauge size={11} /> JSON over GPRS · SIM800L · plain HTTP
             </span>

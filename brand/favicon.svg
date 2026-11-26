@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="64" height="64" role="img" aria-label="Tweak’d">
+<defs><linearGradient id="fg" x1="80" y1="150" x2="432" y2="340" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd27a"/><stop offset=".5" stop-color="#f0a23a"/><stop offset="1" stop-color="#e5533f"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="#14110e"/>
+<path d="M72 372H132L226 232L278 308L344 204L440 356" fill="none" stroke="url(#fg)" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="344" cy="112" r="40" fill="#fff3d6"/>
+</svg>

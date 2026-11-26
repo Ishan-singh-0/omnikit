@@ -1,4 +1,4 @@
-// OMNIKIT multi-user relay and rescue-alert service. Node 18+, no dependencies.  Each device gets its own key.
+// Tweak’d multi-user relay and rescue-alert service. Node 18+, no dependencies.  Each device gets its own key.
 // Run:   PORT=8080 node server.js        (data persists in data.json, or DATA_FILE)
 // Local demo account (admin/admin) exists ONLY if you start with DEMO=1 (or --demo).
 //
@@ -318,4 +318,4 @@ http.createServer((q, s) => {
       s.end(q.method === 'HEAD' ? undefined : f);
     });
   }
-}).listen(PORT, () => console.log('OMNIKIT relay :' + PORT + (DEMO ? '  (DEMO mode)' : '') + (HOOK || TG_TOKEN ? '  alerts: ' + [HOOK && 'webhook', TG_TOKEN && 'telegram'].filter(Boolean).join('+') : '  alerts: off (set ALERT_WEBHOOK or TELEGRAM_TOKEN+TELEGRAM_CHAT)')));
+}).listen(PORT, () => console.log('Tweak’d relay :' + PORT + (DEMO ? '  (DEMO mode)' : '') + (HOOK || TG_TOKEN ? '  alerts: ' + [HOOK && 'webhook', TG_TOKEN && 'telegram'].filter(Boolean).join('+') : '  alerts: off (set ALERT_WEBHOOK or TELEGRAM_TOKEN+TELEGRAM_CHAT)')));

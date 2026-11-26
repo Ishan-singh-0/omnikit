@@ -1,9 +1,16 @@
-# OMNIKIT — Wilderness Survival & Rescue Digital Twin
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg">
+    <img src="brand/logo-on-light.svg" alt="Tweak’d" width="460">
+  </picture>
+</p>
+
+# Tweak’d — Wilderness Survival & Rescue Digital Twin
 
 > **Know where they are, and how they are.**
 > A pocket ESP32 node that decides on the device, plus a digital twin that explains *why* someone may be in trouble and tells a responder by itself.
 
-A location dot tells a rescuer *where*. It does not tell them *what happened*. OMNIKIT adds the missing context: impact, stillness, weather, route and the last known state, fused into one risk score that shows its working.
+A location dot tells a rescuer *where*. It does not tell them *what happened*. Tweak’d adds the missing context: impact, stillness, weather, route and the last known state, fused into one risk score that shows its working.
 
 ## Why this is more than a tracker
 
@@ -121,7 +128,7 @@ Pages: `/` and `/login` the **sign-in page (always the front door)** · `/app` t
 **1. Host it** (pick one):
 - **Laptop at the venue:** `node server.js`, then `./tunnel.sh` for a public plain-HTTP URL.
 - **Render:** push this folder to GitHub, New → Blueprint, pick the repo (`render.yaml` is included, with a 1 GB disk so accounts and history survive restarts). The site gets an `https://` URL.
-- **Any Docker host:** `docker build -t omnikit . && docker run -p 8080:8080 -v omnikit:/data omnikit`.
+- **Any Docker host:** `docker build -t tweakd . && docker run -p 8080:8080 -v tweakd:/data tweakd`.
 
 **2. Make a node:** open the site, create an account (the first account is admin), **Add person node**, copy the key.
 
@@ -189,4 +196,5 @@ The code is the source of truth. These items in the slides and notes disagree wi
 | `index.html`, `login.html` | Dashboard and sign-in |
 | `test.js` | `node test.js` |
 | `tunnel.sh` | Public plain-HTTP URL for the relay |
+| `brand/` | Logo: `mark.svg` / `mark.png`, `logo-on-dark`, `logo-on-light`, `wordmark-on-dark.svg`, `favicon.svg` |
 | `dossier/` | React hardware dossier (pinout lab, ADC lab, build tracker). `cd dossier && npm install && npm run dev` |

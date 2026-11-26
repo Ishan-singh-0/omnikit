@@ -1,5 +1,5 @@
 /* =============================================================================
-   OMNIKIT twin engine: turns raw telemetry into an explainable survival-risk state.
+   Tweak’d twin engine: turns raw telemetry into an explainable survival-risk state.
 
    One file, no dependencies. The relay (server.js) and the dashboard (index.html)
    load the SAME code, so what the judge sees on screen is what the server alerts on.
@@ -216,7 +216,7 @@
   /* ------------------------------- rescue brief --------------------------- */
   function brief(name, a, extra) {
     const m = a.metrics, hhmm = ts => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const L = ['OMNIKIT RESCUE BRIEF', 'Unit: ' + name, 'Status: ' + (a.level || 'nodata').toUpperCase() + ' (risk ' + a.score + '/100)'];
+    const L = ['TWEAK’D RESCUE BRIEF', 'Unit: ' + name, 'Status: ' + (a.level || 'nodata').toUpperCase() + ' (risk ' + a.score + '/100)'];
     const act = a.factors.filter(f => f.pts > 0);
     if (act.length) { L.push('Why:'); act.forEach(f => L.push(' - ' + f.label + ': ' + f.detail)) }
     if (m.lastTs) L.push('Last contact: ' + hhmm(m.lastTs) + ' (' + (m.ageSec < 90 ? m.ageSec + ' s' : Math.round(m.ageSec / 60) + ' min') + ' ago)');

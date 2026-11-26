@@ -1,5 +1,5 @@
 /* =====================================================================
-   OMNIKIT — single-board ESP32 survival node (Arduino)
+   TWEAK'D — single-board ESP32 survival node (Arduino)
 
    One ESP32 does everything: senses, decides locally (fall, SOS, hazards), warns out loud,
    and reports over GPRS. No second MCU. (The nRF24L01 team link is on the roadmap, not in this build.)
@@ -64,7 +64,7 @@
 
    SMS ON SOS / FALL (needs only 2G signal and a SIM with SMS credit, not GPRS data)
          sms +919876543210      add up to three numbers.   sms clear   sms test
-     On SOS or a confirmed fall the SIM800L texts "OMNIKIT SOS. lat,lon alt ... maps link" and repeats
+     On SOS or a confirmed fall the SIM800L texts "TWEAK'D SOS. lat,lon alt ... maps link" and repeats
      every 10 minutes while it stands.
 
    SIGNED PACKETS
@@ -820,10 +820,10 @@ static void smsAlert(const char* why) {
   char msg[161];
 #if USE_GPS
   if (gpsFix) {
-    snprintf(msg, sizeof msg, "OMNIKIT %s. %.5f,%.5f alt %.0fm https://maps.google.com/?q=%.5f,%.5f", why, gpsLat, gpsLon, gpsHasAlt ? gpsAlt : 0.0, gpsLat, gpsLon);
+    snprintf(msg, sizeof msg, "TWEAK'D %s. %.5f,%.5f alt %.0fm https://maps.google.com/?q=%.5f,%.5f", why, gpsLat, gpsLon, gpsHasAlt ? gpsAlt : 0.0, gpsLat, gpsLon);
   } else
 #endif
-  snprintf(msg, sizeof msg, "OMNIKIT %s. No GPS fix yet. Please call.", why);
+  snprintf(msg, sizeof msg, "TWEAK'D %s. No GPS fix yet. Please call.", why);
   if (R.hasBat && strlen(msg) < 140) snprintf(msg + strlen(msg), sizeof msg - strlen(msg), " bat %d%%", R.bat);
   for (uint8_t i = 0; i < smsN; i++) Serial.printf("SMS to %s: %s\n", smsTo[i], smsSend(smsTo[i], msg) ? "sent" : "FAILED (SIM registered? credit? number format +CCNNNNNNNNNN)");
 }
@@ -1158,7 +1158,7 @@ void setup() {
   Wire.begin(SDA_PIN, SCL_PIN, 100000);
 
   lcd.begin();
-  lcd.row(0, "OMNIKIT");
+  lcd.row(0, "TWEAK'D");
   lcd.row(1, "starting...");
 
   if (!bme.begin(BME_ADDR)) bme.begin(0x77);
